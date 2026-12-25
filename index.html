@@ -57,10 +57,11 @@ fieldset{border:0;padding:0;margin:18px 0 0}legend,.lb{font-weight:600;padding:0
 .sl{display:block;margin-top:16px}.sl>span{display:flex;justify-content:space-between}.sl b{font-weight:600}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ac);display:block}
 .sl small{display:flex;justify-content:space-between;font-size:14px;margin-top:-3px}
-.nt{font-size:14px;margin:10px 0 0}.keys{font-size:14px;margin:18px 0 0}
+.about{font-size:14px;line-height:1.45;margin:-4px 0 12px;word-break:keep-all}.nt{font-size:14px;margin:10px 0 0}.keys{font-size:14px;margin:18px 0 0}
 </style>
 <aside>
  <h1>전신 포즈 생성기</h1>
+ <p class="about">정답 포즈가 아닌 아이디어 제시 용도의 랜덤 포즈 생성기입니다.</p>
  <button id="go">새 포즈 뽑기</button>
  <div class="r"><button id="prev">이전</button><button id="next">다음</button><button id="flip">반전</button><button id="save">보관</button></div>
  <fieldset><legend>일부만 다시 뽑기</legend><div class="r" id="tgts"></div>
@@ -252,10 +253,12 @@ function upper(s,m,d,cv,th){if(s.bal){delete s.tw;const g=sgn(),ar=s.ln=='arab'|
  delete s.tw;if(th){const r=Math.random(),g=sgn();
   if(r<.27){s.tw='turn';s.p[1]=R1(g*U(6,28));s.c=[(ch(.6)?-1:.6)*U(2,20)*cv,g*U(30,50),s.c[2]*.6+U(-9,9)];s.h=[U(-10,12),g*U(38,62),U(-1,1)*(c?18:10)]}
   else if(r<.38){s.tw='bend';s.c=[U(-14,10),g*U(0,18),-g*U(22,38)*(.5+.5*cv)];s.p[2]=R1(g*U(4,12));s.h=[U(-8,10),U(-30,30),ch(.6)?g*U(6,20):-g*U(4,16)]}
-  else if(r<.46&&!(sit&&s.sub=='squat')){s.tw='back';s.p[0]=R1(U(2,14));s.c=[-U(34,50)*(.5+.5*cv),g*U(0,24),U(-12,12)];s.h=[-U(4,30),g*U(0,35),U(-12,12)]}}
+  else if(r<.46&&!(sit&&s.sub=='squat')){s.tw='back';s.p[0]=R1(U(2,14));s.c=[-U(34,50)*(.5+.5*cv),g*U(0,24),U(-12,12)];s.h=[-U(4,30),g*U(0,35),U(-12,12)]}
+  else if(r<.78&&s.k!='air'&&!(s.k=='stand'&&s.hy)&&!(s.leg||[]).some(l=>l.t=='free'&&l.u[2]<-.55)){s.tw='bow';const e=U(.35,1);if(s.k=='stand'){s.p[0]=R1(18+34*e);s.cr=Math.min(s.cr,U(.86,.99))}else s.p[0]=R1(Math.max(s.p[0],U(12,28)));
+   s.c=[14+26*e*U(.7,1.1),g*U(0,26),U(-1,1)*(4+12*cv)];s.h=[ch(c?.7:.5)?-U(14,38):U(0,22),g*U(-30,38),U(-1,1)*(c?20:11)]}}
  for(const k of['c','h'])s[k]=s[k].map(R1);return s}
 // 뒤돌아보는 포즈는 등이 보이고 얼굴이 이쪽을 향하도록 돌려 세움
-const facing=x=>{const s=x.a;if(s.tw!='turn'){if(x.rot&&!x.b)x.rot=0;return x}const g=x.mir?-1:1,t=s.p[1]+s.c[1]+s.h[1];x.rot=R1(g*(32-Math.sign(t)*g*U(8,48))-t);return x};
+const facing=x=>{const s=x.a;if(s.tw=='bow'&&!x.b){x.rot=R1(U(-65,40));return x}if(s.tw!='turn'){if(x.rot&&!x.b)x.rot=0;return x}const g=x.mir?-1:1,t=s.p[1]+s.c[1]+s.h[1];x.rot=R1(g*(32-Math.sign(t)*g*U(8,48))-t);return x};
 function freeArm(m,d,sit){const hang=ch(Math.max(.08,.72-d*.75)+(m=='act'?-.1:0)),n=()=>U(-1,1);let u;
  if(hang)u=V(U(.12,.55),-1,U(-.45,.55));else{do u=V(U(-.35,1),U(-.8,1),U(-.75,1));while(u.length()<.35||u.length()>1.1||u.x<.1&&u.z<.3||u.z<-.35&&u.y>.45);}
  u.normalize();const e=V(-.55,.45,1).add(V(n(),n(),n()).multiplyScalar(hang?.35:.75));e.addScaledVector(u,-e.dot(u)).normalize();
@@ -289,9 +292,13 @@ const oneOf=(L,key)=>{const x=shown(),was=x&&x.a&&x.a[key],M=L.length>1?L.filter
 const canLean=s=>s.k=='sit'&&/chair|floor/.test(s.sub);
 const drop=s=>{for(const k of['prop','one','an','wp','ph'])delete s[k]};
 const armW=()=>{const L=armSet();return L?L.filter(k=>WP[k]):[]};
-function giveWeapon(s,k,m,d,md){const q=weaponPose(k,md,s,m,d,ch(.5)?1:0,false);s.prop=s.an=k;s.wp=q.wp;s.ph=q.wp.i;if(md=='swing'&&(k=='bow'||GUN.test(k)))delete s.tw;return q.arm}
-function arms(s,m,d,W){drop(s);if(!W&&!armSet()&&!s.bal&&ch(m=='act'?.24:.05))W=[WK[Math.random()*WK.length|0],useMode()];if(W)return giveWeapon(s,W[0],m,d,W[1]);const L=armSet(),F=L&&L.filter(k=>k!='lean'||canLean(s));let q=F&&F.length?oneOf(F,'an'):'';if(!q&&(s.bal?ch(.9):ch(m=='act'?.1:s.k=='air'?.12:.36)))q=wpick(RA(s));if(!q)return armsRnd(s,m,d);if(WP[q])return giveWeapon(s,q,m,d,useMode());
- s.an=q;if(q=='lean'&&s.box&&!s.bw)s.bw=R3(U(3.4,4.4));const a=armPreset(q,s,m,d);if(PROP[q]){s.prop=q;s.ph=a[0].p=='phone'?0:1;if(s.tw)delete s.tw;s.c[1]=R1(s.c[1]*.5);s.h=[R1(U(12,26)-Math.min(8,Math.max(-10,(s.p[0]+s.c[0])*.35))),R1(U(-9,9)),R1(U(-10,10))]}return a}
+// 팔만 바꾸는 동안에는 true: 허리와 골반을 건드리지 않음
+let KEEP=false;
+function giveWeapon(s,k,m,d,md){const q=weaponPose(k,md,s,m,d,ch(.5)?1:0,false);s.prop=s.an=k;s.wp=q.wp;s.ph=q.wp.i;if(md=='swing'&&(k=='bow'||GUN.test(k))&&(!KEEP||s.tw=='turn'))delete s.tw;return q.arm}
+function arms(s,m,d,W){drop(s);if(!W&&!armSet()&&!s.bal&&ch(m=='act'?.24:.05))W=[WK[Math.random()*WK.length|0],useMode()];if(W)return giveWeapon(s,W[0],m,d,W[1]);
+ if(s.tw=='bow'&&!armSet()){const r=Math.random(),leg=()=>at(ch(.6)?'knee':'thigh',.07),down=()=>dirArm([U(.05,.3),-1,U(.7,1.3)],[U(-.1,.2),-1,U(.9,1.5)]);if(r<.34)return[leg(),leg()];if(r<.48)return[at('back'),at('back')];if(r<.62){const a=[leg(),ch(.5)?down():freeArm(m,d,false)];return ch(.5)?a:a.reverse()}if(r<.72)return[down(),down()]}
+ const L=armSet(),F=L&&L.filter(k=>k!='lean'||canLean(s));let q=F&&F.length?oneOf(F,'an'):'';if(!q&&(s.bal?ch(.9):ch(m=='act'?.1:s.k=='air'?.12:.36)))q=wpick(RA(s));if(!q)return armsRnd(s,m,d);if(WP[q])return giveWeapon(s,q,m,d,useMode());
+ s.an=q;if(q=='lean'&&s.box&&!s.bw)s.bw=R3(U(3.4,4.4));const a=armPreset(q,s,m,d);if(PROP[q]){s.prop=q;s.ph=a[0].p=='phone'?0:1;if(!KEEP||s.tw=='turn')delete s.tw;if(!KEEP)s.c[1]=R1(s.c[1]*.5);s.h=[R1(U(12,26)-Math.min(8,Math.max(-10,(s.p[0]+s.c[0])*.35))),R1(U(-9,9)),R1(U(-10,10))]}return a}
 function armsRnd(s,m,d){const c=m=='cute',a=m=='act',sit=s.k=='sit',air=s.k=='air',low=sit&&s.sub!='chair'||s.k=='stand'&&s.hy;
  const both=ch(c?.24:a?.2:.14);if(both){const p=wpick(c?{cfront:3,cup:1,back:2.4,clow:2.4,nape:.8,cheek:2,skirt:1.6,hat:.6,hip:1.4}:a?{grip:6,cup:.8,fold:1}:{fold:2*(1-d),back:2*(1-d),cup:1.5,nape:1.3,clow:1.5,grip:1+d,hip:1.2});
    const q=at(p,.03);if(p=='grip')q.off=[0,U(-.9,1.1),U(-.35,.3)].map(R3);if(/^c|grip|back/.test(p)&&p!='cheek'){const r=clone(q);r.sw=R1(U(-20,20));if(p=='grip'){r.off=[...q.off];r.off[1]=R3(r.off[1]-.22)}return[q,r]}return[q,at(p,.05)]}
@@ -339,7 +346,7 @@ function weaponPose(k,m,s,md,d,i,one){const o=1-i,sit=s.k=='sit',low=sit&&s.sub!
  const J=(v,j)=>v.map(x=>x+U(-j,j)),T=(fr,pos,pl,j=.14)=>({t:'at',p:'w',T:[fr,J(pos,j).map(R3),null,pl||[.8,-1,-.1],''],off:[0,0,0],sw:R1(U(-16,16))});
  const set=(fr,pos,ax,pl,j,aj=.16)=>{arm[i]=T(fr,pos,pl,j);W.ax=nz(J(ax,aj))},grip=(oy,ox=0,pl)=>{if(one)return 0;arm[o]={t:'at',p:'hilt',o:R3(oy),ox:R3(ox),pl:pl||[.8,-1,-.1],off:[0,0,0],sw:R1(U(-14,14))};return 1};
  const far=(dr,f,ax,pl,aj=.08)=>{arm[i]=T('arm',dr,pl||[.6,-1,-.2],.08);arm[i].T[2]=f;W.ax=nz(J(ax,aj))}; // 팔을 뻗은 방향으로
- if(m=='swing'&&(k=='bow'||GUN.test(k))&&!one)s.c[0]=R1(Math.max(-46,Math.min(40,U(-8,10)-s.p[0]))); // 겨눌 때는 상체를 세움
+ if(m=='swing'&&(k=='bow'||GUN.test(k))&&!one&&!KEEP)s.c[0]=R1(Math.max(-46,Math.min(40,U(-8,10)-s.p[0]))); // 겨눌 때는 상체를 세움
  const pk=(...f)=>f[Math.random()*f.length|0]();
  const hang=(ax,j)=>{W.fr='yaw';set('sh',[U(.05,.3),-U(2.42,2.66),U(-.15,.45)],ax,[.6,-.1,-1],.02,j||.2)};
  const lap=()=>{set('che',[U(.25,.7),-1.72,U(.95,1.25)],[-1,U(-.05,.25),U(-.1,.25)],[1,-.6,-.2],.06,.08);if(ch(.6))grip(U(.9,1.3))};
@@ -366,7 +373,7 @@ function weaponPose(k,m,s,md,d,i,one){const o=1-i,sit=s.k=='sit',low=sit&&s.sub!
    ()=>{if(two){set('che',[.2,-.2,1.9],[-.05,U(-.15,.15),1],null,.12,.07);grip(-G)}else{const e=U(-.25,.25);far([U(-.15,.25),e,1],U(.92,.985),[0,e,1])}},...(two?[]:[()=>far([U(.2,.7),1,U(-.1,.5)],U(.86,.98),[U(-.2,.6),1,U(-.3,.3)],[1,-.2,-.2],.2)]))}
  else if(k=='bow'){
   if(m=='swing'&&!one){const e=U(-.35,.6);W.draw=1;arm[i]=T('arm',[1,e*.62,U(.05,.32)],[.4,-1,-.3],.02);arm[i].T[2]=.985;arm[o]=T('che',[-.5,U(.02,.24),.62],[1,.25-e*.4,-.2],.04);W.ax=nz([U(-.12,.12),1,U(-.25,.25)]);
-   s.c[1]=R1((i?1:-1)*U(5,34));s.c[2]=R1(s.c[2]*.5+(i?1:-1)*-e*10);s.h=[R1(U(-6,8)-e*12),R1((i?-1:1)*U(58,68)),R1(U(-6,6))]}
+   if(!KEEP){s.c[1]=R1((i?1:-1)*U(5,34));s.c[2]=R1(s.c[2]*.5+(i?1:-1)*-e*10)}s.h=[R1(U(-6,8)-e*12),R1((i?-1:1)*U(58,68)),R1(U(-6,6))]}
   else if(m=='rest')pk(()=>low?lay():sit?lap():hang([U(-.15,.25),U(-.5,.3),1]),()=>{if(low||air)return hang([U(-.1,.2),-.6,1]);W.fr='yaw';W.pl=1;set('sh',[U(.2,.7),-U(1.7,2.1),U(.4,.9)],[U(-.15,.15),1,U(-.2,.2)],null,.04,.04)});
   else pk(()=>set('che',[1.05,-1.35,1],[U(-.3,.3),.9,.3]),()=>set('che',[.5,-.8,1.5],[U(-.5,.5),1,0]),()=>set('che',[1.15,-.75,.55],[.35,.75,-.65],[.9,-1,.1]),()=>{set('che',[.3,-1.35,1.25],[-1,U(-.3,.4),.1]);if(ch(.5))grip(U(.8,1.2))})}
  else if(k=='pistol'){const look=(x,y)=>{s.h=[R1(U(-4,6)-y*16-Math.max(-18,Math.min(18,s.c[0]))*.6),R1((i?-1:1)*x),R1((i?-1:1)*U(-4,9))]};
@@ -495,10 +502,17 @@ function genTwo(){const K=st.kinds,h=k=>K.includes(k),m=mood(),e=st.dyn/100;cons
  return bestOf(()=>{let x;while(!(x=pair(rel,k)));return x},130)}
 const linked=a=>a.t=='meet'||a.t=='pt';
 const people=x=>!x.b?['a']:st.tgt=='a'||st.tgt=='b'?[st.tgt]:['a','b'],who=(x,f)=>{const y=clone(x);for(const k of people(y)){y[k].key=k;f(y[k]);delete y[k].key}return y};
-const reArms=x=>bestOf(()=>who(x,s=>{const n=arms(s,mood(),dd());s.arm=s.arm.map((a,i)=>linked(a)?a:n[i]);unprop(s)}),x.b?70:40);
-const reLegs=x=>bestOf(()=>who(x,s=>{const was=s.bal;let n,i=0;do n=lower(s.k,mood(),dd(),cvv());while(x.b&&!!n.box!=!!s.box&&++i<60);if(x.b&&!!n.box!=!!s.box)return;if(x.b&&s.box){n.hy=s.hy;n.box=s.box}if(!n.bal)n.p[2]=R1(Math.sign(s.p[2]||1)*Math.abs(n.p[2]));
- for(const k of['wt','cr','hy','leg','sub','box','bw','ln','bal'])if(n[k]===undefined)delete s[k];else s[k]=n[k];if(!x.b&&!s.tw)s.p=n.p;
- if(!x.b&&(n.bal||was)){delete s.tw;s.p=n.p;upper(s,mood(),dd(),cvv());s.arm=arms(s,mood(),dd())}else if(s.arm.some(a=>a.p=='seat'||a.p=='floor'||a.p=='ank'))s.arm=s.arm.map(a=>linked(a)?a:null).map((a,i,A)=>a||(A.n=A.n||arms(s,mood(),dd()))[i]),unprop(s)}),x.b?70:60);
+const reArms=x=>bestOf(()=>who(x,s=>{KEEP=true;const n=arms(s,mood(),dd());KEEP=false;s.arm=s.arm.map((a,i)=>linked(a)?a:n[i]);unprop(s)}),x.b?70:40);
+// 다리만: 골반·허리·고개·팔은 그대로 둠. 골반을 숙여야 하는 동작은 그만큼 다리를 더 뒤로, 이미 숙인 몸이면 앞으로 드는 다리를 더 위로 보냄
+const tilt=(l,a)=>{const z=l.t=='free'?l.u[2]:0;if(z<-.3&&a>0||z>.3&&a<0)for(const k of['u','s','kf'])l[k]=V(...l[k]).applyAxisAngle(V(1,0,0),Math.max(-42,Math.min(24,a*.75))*D).toArray().map(R3);return l};
+const touch=a=>a.t=='at'&&/^(knee|thigh|shin|ank|seat|floor)$/.test(a.p);
+function reLegs(x){const make=free=>who(x,s=>{let n,i=0;do n=lower(s.k,mood(),dd(),cvv());while(x.b&&!!n.box!=!!s.box&&++i<60);if(x.b&&!!n.box!=!!s.box)return;if(x.b&&s.box){n.hy=s.hy;n.box=s.box}
+  const g=n.wt?1:-1;if(s.k=='stand'&&Math.abs(s.p[2])>3&&g*s.p[2]<0){n.leg.reverse();n.wt=1-n.wt} // 올라간 골반 쪽 다리에 체중을 실음
+  n.leg.forEach(l=>tilt(l,n.p[0]-s.p[0]));for(const k of['wt','cr','hy','leg','sub','box','bw','ln','bal'])if(n[k]===undefined)delete s[k];else s[k]=n[k];
+  if(s.box&&!s.bw&&s.arm.some(a=>a.p=='seat'))s.bw=R3(U(3.4,4.4));
+  if(free&&s.arm.some(touch)){const one=['prop','an','wp','ph','one'].map(k=>[k,s[k]]);KEEP=true;const q=armsRnd(s,mood(),dd());KEEP=false;s.arm=s.arm.map((a,i)=>touch(a)&&q[i].p!='grip'?q[i]:a);for(const[k,v]of one)if(v!==undefined)s[k]=v;if(s.an=='lean')delete s.an}});
+ // 무릎이나 바닥을 짚은 손이 새 다리에 닿지 않을 때만 그 팔을 다시 정함
+ const y=bestOf(()=>make(false),x.b?70:90);return score(y,solve(y,7.5,1))<.2?y:bestOf(()=>make(true),x.b?70:60)}
 // 한쪽 팔만: 반대쪽 팔은 그대로 두고, 메뉴에서 고른 범위 안에서 한 손 동작을 고름
 const ONE={hips:1,hip1:1,cheeks:1,think:1,wave:1,back:1,nape:1,lean:1,phone:1,book:1,cup:1,bbas:1,bav:1,bsec:1,bhaut:1,barab:1,fold:1,clasp:1,low:1,b4:1};
 const same=(a,b)=>a.t==b.t&&(a.t=='at'?a.p==b.p:a.t=='free'&&Math.hypot(...a.u.map((v,j)=>v-b.u[j]),...a.f.map((v,j)=>v-b.f[j]))<.35);
@@ -518,7 +532,6 @@ function reArm1(x,side){const i=x.mir?1-side:side;return bestOf(()=>who(x,s=>{if
   const hold=k=>{const z=s.arm[k];return z.t=='at'&&{book:'book',cuph:'cup',phone:'phone'}[z.p]};const h1=hold(i),h0=had&&hold(o)==had?had:'';delete s.prop;delete s.one;delete s.ph;
   if(h0){s.prop=h0;if(h0=='phone'||h1!=h0){s.ph=o;s.one=1}else s.an=h0}else if(h1){s.prop=h1;s.ph=i;s.one=1}}),x.b?80:60)}
 // 한쪽 다리만: 앉은 높이와 디딘 반대쪽 발은 그대로 두고, 그 자세에서 맡을 수 있는 다리만 고름
-const LEAN=l=>l.t=='free'&&(l.u[2]<-.55||l.u[2]<-.3&&l.s[2]<-.6);
 function reLeg1(x,side){const i=x.mir?1-side:side;return bestOf(()=>who(x,s=>{const o=1-i,O=s.leg[o],cur=s.leg[i],G=legSet(),fit=!!G&&G.some(q=>LEGS[q][0]==s.k),m=mood();let n,l,c=0;
   for(;c<260;c++){n=(fit&&c<120||!G?lower:lowerRnd)(s.k,m,dd(),cvv());let j=1-n.wt;
    if(s.k=='stand'){if(!!n.hy!=!!s.hy)continue;if(s.hy?i==s.wt:O.t=='free')j=n.wt}
@@ -526,12 +539,12 @@ function reLeg1(x,side){const i=x.mir?1-side:side;return bestOf(()=>who(x,s=>{co
    else j=ch(.5)?0:1;
    l=clone(n.leg[j]);if(s.k=='stand'&&O.t=='free'&&l.t=='free')continue;
    if(l.y){l.y=s.box;s.bw=Math.max(s.bw||0,n.bw)}n.j=j;break}
-  if(c>=260)return;s.leg[i]=l;if(s.k=='stand'){if(l.t=='free')s.wt=o;else if(O.t=='free')s.wt=i}
+  if(c>=260)return;s.leg[i]=tilt(l,n.p[0]-s.p[0]);if(s.k=='stand'){if(l.t=='free')s.wt=o;else if(O.t=='free')s.wt=i}
   const work=n.j==1-n.wt&&/^(kneein|kick|over|four|seatup|tendu|passe|arab|att|devs|devf)$/.test(n.ln||'');if(work&&(s.k!='sit'||O.t=='plant')){s.ln=n.ln;if(n.bal)s.bal=1;else delete s.bal;s.wt=o}else{delete s.ln;delete s.bal}
-  if(s.k=='stand'&&LEAN(l)!=LEAN(cur)){const t=LEAN(l)?U(20,34):U(0,6),e=t-s.p[0];s.p[0]=R1(t);s.c[0]=R1(Math.max(-52,Math.min(40,s.c[0]-e*.85)))}}),x.b?80:60)}
-const reBody=x=>bestOf(()=>facing(who(x,s=>{const h=s.h;s.p[2]=R1(U(-14,14)*cvv());upper(s,mood(),dd(),cvv(),!x.b);if(x.b)s.h[1]=h[1]})),x.b?60:30);
+  }),x.b?80:60)}
+const reBody=x=>bestOf(()=>facing(who(x,s=>{const h=s.h;if(s.tw=='bow')s.p[0]=R1(U(-2,8));s.p[2]=R1(U(-14,14)*cvv());upper(s,mood(),dd(),cvv(),!x.b);if(x.b)s.h[1]=h[1]})),x.b?60:30);
 const mirror=x=>x.v==2?{...x,mir:!x.mir}:mirror1(x);
-function label(x){if(x.v!=2)return[x.n,'예전 포즈'];const nm=s=>(x.b?'':{turn:'뒤돌아보며 ',bend:'옆으로 휘며 ',back:'뒤로 젖히며 '}[s.tw]||'')+(s.ln?(s.bal?'발레 ':'')+LEGS[s.ln][1]:nm0(s)),nm0=s=>s.k=='air'?(s.p[0]>28?'앞으로 날아가기':st.dyn<35?'공중에 떠 있기':'공중으로 뛰어오르기'):s.k=='sit'?{chair:'걸터앉기',floor:'바닥에 앉기',kneel:'무릎 꿇기',squat:'쪼그려 앉기',one:'한쪽 무릎 꿇기'}[s.sub]:s.hy?'몸을 낮춰 버티기':s.leg.some(l=>l.t=='free')?'한 발로 서기':s.cr<.85?'무릎 굽혀 서기':Math.abs(s.leg[0].z-s.leg[1].z)>1?'걸음 내딛기':s.leg.some(l=>l.x<-.08)?'다리 교차해 서기':s.p[0]+s.c[0]>38?'몸을 숙여 서기':'서기';
+function label(x){if(x.v!=2)return[x.n,'예전 포즈'];const nm=s=>(x.b?'':{turn:'뒤돌아보며 ',bend:'옆으로 휘며 ',back:'뒤로 젖히며 ',bow:'허리 숙여 '}[s.tw]||'')+(s.ln?(s.bal?'발레 ':'')+LEGS[s.ln][1]:nm0(s)),nm0=s=>s.k=='air'?(s.p[0]>28?'앞으로 날아가기':st.dyn<35?'공중에 떠 있기':'공중으로 뛰어오르기'):s.k=='sit'?{chair:'걸터앉기',floor:'바닥에 앉기',kneel:'무릎 꿇기',squat:'쪼그려 앉기',one:'한쪽 무릎 꿇기'}[s.sub]:s.hy?'몸을 낮춰 버티기':s.leg.some(l=>l.t=='free')?'한 발로 서기':s.cr<.85?'무릎 굽혀 서기':Math.abs(s.leg[0].z-s.leg[1].z)>1?'걸음 내딛기':s.leg.some(l=>l.x<-.08)?'다리 교차해 서기':!s.tw&&s.p[0]+s.c[0]>38?'몸을 숙여 서기':'서기';
  if(x.b)return[REL[x.rel],nm(x.a)==nm(x.b)?nm(x.a):nm(x.a)+' · '+nm(x.b)];if(x.a.an)return[nm(x.a),(x.a.bal||!bA(x.a.an)?'':'발레 ')+(x.a.wp?useName(x.a.an,x.a.wp.m):ARMS[x.a.an])];const A=x.mir?[x.a.arm[1],x.a.arm[0]]:x.a.arm,t=a=>a.t=='at'?(PT[a.p]||[])[4]||'':a.hang?'':'자유롭게';
  const[l,r]=A.map(t);return[nm(x.a),l&&l==r?(l=='팔짱'?'팔짱 끼고':l=='자유롭게'?'두 팔을 자유롭게':'두 손은 '+l):[l&&'왼손은 '+l.replace('팔짱','반대쪽 팔에'),r&&'오른손은 '+r.replace('팔짱','반대쪽 팔에')].filter(Boolean).join(' · ')||'두 팔을 내리고']}
 
@@ -603,8 +616,8 @@ function place(f,r){const o=r.o,d=r.d;
  for(const p of f.parts){const m=p.m,a=o[p.a];if(p.t=='h')m.position.copy(a).lerp(o[p.z],.5);else if(p.t=='s'){const v=o[p.z].clone().sub(a),l=v.length();m.position.copy(a);if(l>1e-4)m.quaternion.setFromUnitVectors(UP,v.divideScalar(l));if(p.fx==1)m.scale.set(1,l/(p.a=='neck'?d.sw:d.hw),1)}
   else{m.position.copy(a);if(p.q){m.quaternion.copy(r.q[p.q]);if(p.off)m.position.add(V(...p.off).applyQuaternion(r.q[p.q]))}}}
  const low=o.hip.clone().add(V(0,-.62*d.b,0).applyQuaternion(r.q.pel)),spine=new T.CatmullRomCurve3([low,o.hip,o.waist,o.chest,o.neck].map(v=>v.clone()));
- let mid=null;if(f.skin){const P=f.skin.geometry.attributes.position,n=20,ty=d.ty,wk=[(ty[0]+1)/2,ty[1],ty[2]];RG.forEach(([u,x,z,k],i)=>{const c=spine.getPoint(u/4),q=u<1?r.q.pel:u<2?r.q.pel.clone().slerp(r.q.mid,u-1):u<3?r.q.mid.clone().slerp(r.q.che,u-2):r.q.che,s=wk[k]*d.w,sz=d.w*(k==2?(1+ty[2])/2:1);
-   for(let j=0;j<n;j++){const t=j/n*Math.PI*2,v=V(Math.sin(t)*x*s,0,Math.cos(t)*z*sz).applyQuaternion(q).add(c);P.setXYZ(i*n+j,v.x,v.y,v.z)}});P.needsUpdate=true;if(st.style=='mann')mid=RG.slice(1,-1).map((_,i)=>V(P.getX((i+1)*n),P.getY((i+1)*n),P.getZ((i+1)*n)));f.skin.geometry.computeVertexNormals()}
+ let mid=null,rings=[];if(f.skin){const P=f.skin.geometry.attributes.position,n=20,ty=d.ty,wk=[(ty[0]+1)/2,ty[1],ty[2]];RG.forEach(([u,x,z,k],i)=>{const c=spine.getPoint(u/4),q=u<1?r.q.pel:u<2?r.q.pel.clone().slerp(r.q.mid,u-1):u<3?r.q.mid.clone().slerp(r.q.che,u-2):r.q.che,s=wk[k]*d.w,sz=d.w*(k==2?(1+ty[2])/2:1);
+   for(let j=0;j<n;j++){const t=j/n*Math.PI*2,v=V(Math.sin(t)*x*s,0,Math.cos(t)*z*sz).applyQuaternion(q).add(c);P.setXYZ(i*n+j,v.x,v.y,v.z)}});P.needsUpdate=true;if(st.style=='mann')rings=[3,9].map(i=>Array.from({length:n+1},(_,j)=>V(P.getX(i*n+j%n),P.getY(i*n+j%n),P.getZ(i*n+j%n))));if(st.style=='mann')mid=RG.slice(1,-1).map((_,i)=>V(P.getX((i+1)*n),P.getY((i+1)*n),P.getZ((i+1)*n)));f.skin.geometry.computeVertexNormals()}
  f.chair.visible=!!r.box;if(r.box){f.chair.scale.set(r.bw||1.9,r.box,1.7);f.chair.position.set(o.hip.x,r.box/2,o.hip.z);f.chair.rotation.y=(r.yaw||0)*D}
  for(const n in f.props){const q=f.props[n],on=r.prop==n;q.visible=on;if(!on)continue;if(WP[n]){if(!o.wpA){q.visible=false;continue}const Y=o.wpT.clone().sub(o.wpB).normalize(),X=o.wpX.clone().sub(o.wpA);X.addScaledVector(Y,-X.dot(Y)).normalize();const Z=X.clone().cross(Y);q.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,Z));q.position.copy(o.wpA);
    if(n=='bow'){const O=r.ph?'L':'R',N=r.draw?o['wri'+O].clone().lerp(o['han'+O],.5).sub(o.wpA).applyQuaternion(q.quaternion.clone().invert()):V(-.72*d.b,0,0);[1,-1].forEach((g,i)=>{const t=V(-.72*d.b,g*2.45*d.b,0),v=t.clone().sub(N),m=q.st[i];m.position.copy(N).addScaledVector(v,.5);m.scale.y=v.length();m.quaternion.setFromUnitVectors(UP,v.normalize())});
@@ -614,7 +627,7 @@ function place(f,r){const o=r.o,d=r.d;
   const N=o.head.clone().sub(P).normalize(),X=(n=='book'&&!r.one?l.clone().sub(R):V(1,0,0).applyQuaternion(r.q.hea));X.addScaledVector(N,-X.dot(N)).normalize();const Y=N.clone().cross(X).normalize().negate();if(Y.y<0)Y.negate();X.copy(Y.clone().cross(N));q.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,N));q.position.copy(P).addScaledVector(Y,(n=='book'?.2:.3)*d.b).addScaledVector(N,n=='book'?.12*d.b:.16*d.b)}
  const aid=f.aid;while(aid.children.length){const c=aid.children[0];aid.remove(c);c.geometry.dispose()}
  const tube=(p,w,m)=>{const x=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p,false,'centripetal'),40,w,8),m);aid.add(x);return x};
- if(mid)tube(mid,.014,M.feat);
+ if(mid)tube(mid,.014,M.feat);for(const q of rings)tube(q,.014,M.feat); // 가슴·골반 가로선
  if(st.style=='stick')tube([o.hip,o.waist,o.chest,o.neck],.085,M[f.ink]).castShadow=true;
  if(st.act){const S=o.ankL.distanceTo(o.neck)>o.ankR.distanceTo(o.neck)?'L':'R';tube([o.top,o.neck,o.chest,o.waist,o.hip.clone().lerp(o['thi'+S],.5),o['kne'+S],o['ank'+S]],.055,M.mark).renderOrder=9;
   for(const[a,b]of[['shoL','shoR'],['thiL','thiR']]){const v=o[a].clone().sub(o[b]).multiplyScalar(.35);tube([o[a].clone().add(v),o[b].clone().sub(v)],.035,M.mark).renderOrder=9}}}
