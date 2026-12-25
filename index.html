@@ -22,10 +22,9 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 main{display:flex;flex-direction:column;height:100%}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}#cv:active{cursor:grabbing}
-#cap{position:absolute;left:20px;top:14px;right:90px;pointer-events:none}
+#cap{position:absolute;left:20px;top:14px;right:20px;pointer-events:none}
 #cap h2{font:400 clamp(26px,4vw,40px)/1.1 "Do Hyeon","IBM Plex Sans KR",sans-serif;margin:0}
 #cap p{margin:4px 0 0;font-size:15px}
-#clock{position:absolute;right:16px;top:12px;font:400 32px/1.1 "Do Hyeon",sans-serif;font-variant-numeric:tabular-nums;color:var(--ac)}
 #views{position:absolute;left:14px;right:14px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px}
 #views button{min-height:44px;padding:0 13px;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:22px}
 #views button:hover{border-color:var(--ac)}
@@ -42,7 +41,6 @@ main{display:flex;flex-direction:column;height:100%}
 <main>
  <div id="stage"><canvas id="cv" tabindex="0" aria-label="포즈를 잡은 3D 인물. 드래그하면 회전합니다."></canvas>
   <div id="cap" aria-live="polite"><h2 id="nm">포즈 준비 중</h2><p id="sub">3D 화면을 불러오고 있어요</p></div>
-  <div id="clock" hidden></div>
   <div id="views"></div></div>
  <div id="tray"><div id="tabs"><button id="tabR" aria-pressed="true">최근</button><button id="tabS" aria-pressed="false">보관함</button></div><div id="list"></div></div>
 </main>
@@ -79,7 +77,6 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ac);display
  <label class="sl" for="hd"><span><b>인체 비례</b><output id="hdO"></output></span><input type="range" id="hd" min="4" max="9" step="0.5" value="7.5"></label>
  <label class="sl" for="fov"><span><b>원근감</b><output id="fovO"></output></span><input type="range" id="fov" min="12" max="95" value="32"></label>
  <fieldset><legend>보조 표시</legend><div class="r" id="aids"></div></fieldset>
- <fieldset><legend>크로키 타이머</legend><div class="r"><select id="sec" aria-label="포즈당 시간"><option value="30">30초</option><option value="60" selected>1분</option><option value="120">2분</option><option value="300">5분</option><option value="600">10분</option></select><button id="run">시작</button></div></fieldset>
  <p class="keys">단축키: 스페이스 새 포즈, ← → 이전·다음, S 보관</p>
 </aside>
 <script>addEventListener("error",()=>{const n=document.getElementById("nm");if(n.textContent=="포즈 준비 중"){n.textContent="3D 화면을 열지 못했어요";document.getElementById("sub").textContent="새로고침하거나 WebGL을 지원하는 브라우저에서 열어 주세요."}})</script>
@@ -217,7 +214,7 @@ function legPreset(q,m,d,cv){const[k,,bal]=LEGS[q],w=ch(.5)?0:1,o=1-w,ws=w?1:-1,
  else{leg[w]=freeLeg(U(2,9),-U(5,9),U(0,4),30,1);leg[o]=freeLeg(-U(4,10),-U(5,9),U(0,4),30,1);s.p=[U(-4,4),U(-12,12),U(-4,4)]}
  s.leg=leg;s.p=s.p.map(R1);return s}
 const RL={stand:{contra:2,cross:1.6,kneein:2,kick:.8,wide:.8,walk:1.4,passe:.7,arab:.9,att:.7,tendu:.6,devs:.4,devf:.4,rel:.4,b4:.4,b5:.4,plie:.4},sit:{over:2,four:1.5,seatup:2,cr:1.2,mer:1.2},air:{jete:1.4,chat:1,chang:.5}};
-function lower(k,m,d,cv){const f=LEGS[st.legP];if(f&&f[0]==k)return legPreset(st.legP,m,d,cv);if(!f&&ch(m=='act'?.12:k=='air'?.13:.3)){const W={...RL[k]};if(k=='stand'&&d<.25)W.devs=W.devf=W.arab=.15;return legPreset(wpick(W),m,d,cv)}return lowerRnd(k,m,d,cv)}
+function lower(k,m,d,cv){const L=legSet(),F=L&&L.filter(q=>LEGS[q][0]==k);if(F&&F.length)return legPreset(oneOf(F,'ln'),m,d,cv);if(!L&&ch(m=='act'?.12:k=='air'?.13:.3)){const W={...RL[k]};if(k=='stand'&&d<.25)W.devs=W.devf=W.arab=.15;return legPreset(wpick(W),m,d,cv)}return lowerRnd(k,m,d,cv)}
 function lowerRnd(k,m,d,cv){const w=ch(.5)?0:1,o=1-w,ws=w?1:-1,c=m=='cute',a=m=='act',leg=[];let s={k,wt:w};const sway=U(.25,1)*cv*(c?15:a?8:11);
  if(k=='stand'){
   leg[w]=plant(U(0,.22),0,c?U(-14,18):U(0,38),ch(.08+d*.22)?U(.4,1):0);
@@ -277,8 +274,16 @@ function armPreset(q,s,m,d){const w=ch(.5)?1:0,two=(a,b)=>{const x=[];x[w]=a;x[1
   case'barab':return two(dirArm([.12,.3,1],[.02,.34,1]),ch(.55)?dirArm([1,.02,.1],[1,0,.25]):dirArm([.75,-.15,-.6],[.7,-.12,-.65]))}}
 const RA=s=>s.bal?(s.ln=='arab'?{barab:5,b4:1.5,bsec:.7}:s.ln=='jete'?{barab:3,b4:2,bsec:1,bhaut:1}:s.ln=='passe'||s.ln=='rel'?{bav:2.5,bhaut:2.5,b4:1.5,bsec:.6}:{bbas:1.4,bav:1.4,bsec:2,bhaut:1.6,b4:2.2})
  :{fold:1.6,hips:1.4,hip1:1.4,cheeks:1.1,think:1.4,clasp:1,low:1.1,back:s.k=='sit'?0:1,nape:.7,wave:1.2,lean:s.k=='sit'&&/chair|floor/.test(s.sub)&&(!s.box||s.bw)?4:0,book:1.3,cup:.8,phone:1};
+// 메뉴에서 고른 범위: 동작 하나, 분류 하나(g:로 시작), 또는 전체(null)
+const bA=k=>/^b(bas|av|sec|haut|4|arab)$/.test(k),AK=Object.keys(ARMS),LK0=Object.keys(LEGS);
+const GA={basic:['기본',AK.filter(k=>!bA(k)&&!PROP[k])],prop:['소품',AK.filter(k=>PROP[k])],ballet:['발레',AK.filter(bA)]};
+const GL={stand:['서기',LK0.filter(k=>LEGS[k][0]=='stand'&&!LEGS[k][2])],sit:['앉기',LK0.filter(k=>LEGS[k][0]=='sit')],bstand:['발레 서기',LK0.filter(k=>LEGS[k][2]&&LEGS[k][0]=='stand')],bjump:['발레 점프',LK0.filter(k=>LEGS[k][2]&&LEGS[k][0]=='air')],ballet:['발레 전체',LK0.filter(k=>LEGS[k][2])]};
+const setOf=(v,all,G)=>all[v]?[v]:G[String(v).slice(2)]&&/^g:/.test(v)?G[v.slice(2)][1]:null,armSet=()=>setOf(st.armP,ARMS,GA),legSet=()=>setOf(st.legP,LEGS,GL);
+const legKinds=()=>{const L=legSet();return L&&[...new Set(L.map(q=>LEGS[q][0]))]};
+// 같은 동작이 연달아 나오지 않게 고름
+const oneOf=(L,key)=>{const x=shown(),was=x&&x.a&&x.a[key],M=L.length>1?L.filter(q=>q!=was):L;return M[Math.random()*M.length|0]};
 const canLean=s=>s.k=='sit'&&/chair|floor/.test(s.sub);
-function arms(s,m,d){delete s.prop;delete s.an;let q=ARMS[st.armP]?st.armP:'';if(q=='lean'&&!canLean(s))q='';if(!q&&(s.bal?ch(.9):ch(m=='act'?.1:s.k=='air'?.12:.36)))q=wpick(RA(s));if(!q)return armsRnd(s,m,d);
+function arms(s,m,d){delete s.prop;delete s.an;const L=armSet(),F=L&&L.filter(k=>k!='lean'||canLean(s));let q=F&&F.length?oneOf(F,'an'):'';if(!q&&(s.bal?ch(.9):ch(m=='act'?.1:s.k=='air'?.12:.36)))q=wpick(RA(s));if(!q)return armsRnd(s,m,d);
  s.an=q;if(q=='lean'&&s.box&&!s.bw)s.bw=R3(U(3.4,4.4));const a=armPreset(q,s,m,d);if(PROP[q]){s.prop=q;s.ph=a[0].p=='phone'?0:1;if(s.tw)delete s.tw;s.c[1]=R1(s.c[1]*.5);s.h=[R1(U(12,26)-Math.min(8,Math.max(-10,(s.p[0]+s.c[0])*.35))),R1(U(-9,9)),R1(U(-10,10))]}return a}
 function armsRnd(s,m,d){const c=m=='cute',a=m=='act',sit=s.k=='sit',air=s.k=='air',low=sit&&s.sub!='chair'||s.k=='stand'&&s.hy;
  const both=ch(c?.24:a?.2:.14);if(both){const p=wpick(c?{cfront:3,cup:1,back:2.4,clow:2.4,nape:.8,cheek:2,skirt:1.6,hat:.6,hip:1.4}:a?{grip:6,cup:.8,fold:1}:{fold:2*(1-d),back:2*(1-d),cup:1.5,nape:1.3,clow:1.5,grip:1+d,hip:1.2});
@@ -369,7 +374,7 @@ function bestOf(make,n){let b,bs=1e9;for(let i=0;i<n;i++){const x=make(),c=score
 const person=(k,m,d,cv,th)=>{let s=lower(k,m,d,cv);if(st.armP=='lean'&&k=='sit')while(!canLean(s))s=lower(k,m,d,cv);upper(s,m,d,cv,th);s.arm=arms(s,m,d);return s};
 const mood=()=>st.mood,dd=()=>Math.max(.02,Math.min(1,st.dyn/100+U(-.1,.1))),cvv=()=>st.cv/100*2.1;
 const wrap=(a,x)=>({v:2,a,mir:!x&&ch(.5),...x});
-const legK=()=>(LEGS[st.legP]||[])[0];
+const legK=()=>{const L=legSet();if(!L)return;const F=L.filter(q=>st.kinds.includes(LEGS[q][0]));return LEGS[oneOf(F.length?F:L,'ln')][0]};
 function gen(){const k=legK()||st.kinds[Math.random()*st.kinds.length|0];return st.two?genTwo():bestOf(()=>facing(wrap(person(k,mood(),dd(),cvv(),1))),90)}
 
 // ───────── 두 사람: 관계를 고르고 거리·방향·자세는 무작위 ─────────
@@ -382,7 +387,7 @@ function pair(rel,k){const m=mood(),e=dd(),cv=cvv(),P=(k,x=e)=>person(k,m,x,cv),
   if(rel=='lean'&&a.box){b=clone(b);if(!b.box)b=null;else{b.box=a.box;b.hy=a.hy}}if(!b)return null;if(rel=='lean'&&(a.sub!=b.sub||a.sub=='one'))return null;
   if(rel!='side'){face(a,U(-10,35),U(6,24));face(b,U(-35,10),-U(6,24))}
   if(rel=='arm'){a.arm[0]={t:'pt',p:'shoL',off:[.12,.14,-.05],h:[.3,-.9,.35],po:[1,0,-.4]};b.arm[1]=ch(.6)?{t:'pt',p:'shoR',off:[-.12,.16,-.12],h:[-.3,-.9,.35],po:[1,.2,-.6]}:{t:'pt',p:'waist',f:'mid',off:[-.42,0,-.1],h:[-.2,-.2,.9],po:[1,-.3,-.7]}}
-  if(rel=='side'&&!ARMS[st.armP]&&ch(.55)){a.arm[0]=meet(1,[0,-1.75,U(-.1,.4)]);b.arm[1]=meet(0,a.arm[0].off)}}
+  if(rel=='side'&&!armSet()&&ch(.55)){a.arm[0]=meet(1,[0,-1.75,U(-.1,.4)]);b.arm[1]=meet(0,a.arm[0].off)}}
  else if(rel=='backs'){a=P(k);b=P(k);pos=[U(-.25,.25),-U(.95,1.3)];yaw=180+U(-16,16);if(a.box||b.box||a.sub!=b.sub)return null;for(const s of[a,b]){s.p[0]=R1(Math.min(s.p[0],U(-7,4)));s.c[0]=R1(Math.min(s.c[0],U(-8,6)));face(s,sgn()*U(10,55))}}
  else if(rel=='hold'||rel=='five'||rel=='duel'){const M=rel=='duel'?U(2.8,4.4):rel=='five'?U(2,2.9):U(1.7,3.1);if(rel=='duel'){a=person(k,'act',Math.max(.45,e),cv);b=person(k,'act',Math.max(.45,e),cv)}else{a=P(k);b=P(k)}pos=[U(-.35,.35),M];yaw=180+U(-22,22);
   if(rel!='duel'){for(const s of[a,b])s.p[1]=R1(s.p[1]*.4);face(a,0,U(-14,14));face(b,0,U(-14,14));const w=ch(.5)?1:0,off=rel=='five'?[0,U(.75,1.3),0]:[0,U(-1,.15),0];a.arm[w]=meet(1-w,off,rel=='five');b.arm[1-w]=meet(w,off,rel=='five');if(ch(.4)){const q=rel=='five'?off:[0,U(-.8,.5),0];a.arm[1-w]=meet(w,q,rel=='five');b.arm[w]=meet(1-w,q,rel=='five')}}else{face(a,0);face(b,0)}}
@@ -393,8 +398,8 @@ function pair(rel,k){const m=mood(),e=dd(),cv=cvv(),P=(k,x=e)=>person(k,m,x,cv),
  unprop(a);unprop(b);
  return wrap(a,{b,pos:pos.map(R3),yaw:R1(yaw),rel,rot:R1(/side|arm|lean|help/.test(rel)&&rel!='help'?U(-20,35):U(75,150)),...x})}
 let lastRel='';
-function genTwo(){const K=st.kinds,h=k=>K.includes(k),m=mood(),e=st.dyn/100;const lk=legK(),k=lk||K[Math.random()*K.length|0],mix=!lk&&!ARMS[st.armP]&&h('stand')&&h('sit')&&ch(.3);
- const W=mix?{help:2,behind:2}:k=='sit'?{lean:3,backs:2.2,side:1.4,arm:1,hold:.8,hug:.7}:k=='air'?{hold:3,five:2,side:2,pull:2,duel:m=='act'?4:.6+e}:{side:2,arm:2,backs:2,hold:2,pull:1.2+e,hug:m=='act'?0:1.6*(1.2-e),five:1.2,duel:m=='act'?5:e*1.4};if(ARMS[st.armP])for(const q in W)if(!/side|backs|lean/.test(q))delete W[q];if(k=='sit'&&lk){delete W.backs}if(W[lastRel])W[lastRel]*=.25;const rel=lastRel=wpick(W);
+function genTwo(){const K=st.kinds,h=k=>K.includes(k),m=mood(),e=st.dyn/100;const lk=legK(),k=lk||K[Math.random()*K.length|0],mix=!lk&&!armSet()&&h('stand')&&h('sit')&&ch(.3);
+ const W=mix?{help:2,behind:2}:k=='sit'?{lean:3,backs:2.2,side:1.4,arm:1,hold:.8,hug:.7}:k=='air'?{hold:3,five:2,side:2,pull:2,duel:m=='act'?4:.6+e}:{side:2,arm:2,backs:2,hold:2,pull:1.2+e,hug:m=='act'?0:1.6*(1.2-e),five:1.2,duel:m=='act'?5:e*1.4};if(armSet())for(const q in W)if(!/side|backs|lean/.test(q))delete W[q];if(k=='sit'&&lk){delete W.backs}if(W[lastRel])W[lastRel]*=.25;const rel=lastRel=wpick(W);
  return bestOf(()=>{let x;while(!(x=pair(rel,k)));return x},130)}
 const linked=a=>a.t=='meet'||a.t=='pt';
 const who=(x,f)=>{const y=clone(x);for(const k of y.b?['a','b']:['a'])f(y[k]);return y};
@@ -405,7 +410,7 @@ const reLegs=x=>bestOf(()=>who(x,s=>{const was=s.bal;let n,i=0;do n=lower(s.k,mo
 const reBody=x=>bestOf(()=>facing(who(x,s=>{const h=s.h;s.p[2]=R1(U(-14,14)*cvv());upper(s,mood(),dd(),cvv(),!x.b);if(x.b)s.h[1]=h[1]})),x.b?60:30);
 const mirror=x=>x.v==2?{...x,mir:!x.mir}:mirror1(x);
 function label(x){if(x.v!=2)return[x.n,'예전 포즈'];const nm=s=>(x.b?'':{turn:'뒤돌아보며 ',bend:'옆으로 휘며 ',back:'뒤로 젖히며 '}[s.tw]||'')+(s.ln?(s.bal?'발레 ':'')+LEGS[s.ln][1]:nm0(s)),nm0=s=>s.k=='air'?(s.p[0]>28?'앞으로 날아가기':st.dyn<35?'공중에 떠 있기':'공중으로 뛰어오르기'):s.k=='sit'?{chair:'걸터앉기',floor:'바닥에 앉기',kneel:'무릎 꿇기',squat:'쪼그려 앉기',one:'한쪽 무릎 꿇기'}[s.sub]:s.hy?'몸을 낮춰 버티기':s.leg.some(l=>l.t=='free')?'한 발로 서기':s.cr<.85?'무릎 굽혀 서기':Math.abs(s.leg[0].z-s.leg[1].z)>1?'걸음 내딛기':s.leg.some(l=>l.x<-.08)?'다리 교차해 서기':s.p[0]+s.c[0]>38?'몸을 숙여 서기':'서기';
- if(x.b)return[REL[x.rel],nm(x.a)==nm(x.b)?nm(x.a):nm(x.a)+' · '+nm(x.b)];if(x.a.an)return[nm(x.a),(x.a.bal||!/^b(bas|av|sec|haut|4|arab)$/.test(x.a.an)?'':'발레 ')+ARMS[x.a.an]];const A=x.mir?[x.a.arm[1],x.a.arm[0]]:x.a.arm,t=a=>a.t=='at'?PT[a.p][4]:a.hang?'':'자유롭게';
+ if(x.b)return[REL[x.rel],nm(x.a)==nm(x.b)?nm(x.a):nm(x.a)+' · '+nm(x.b)];if(x.a.an)return[nm(x.a),(x.a.bal||!bA(x.a.an)?'':'발레 ')+ARMS[x.a.an]];const A=x.mir?[x.a.arm[1],x.a.arm[0]]:x.a.arm,t=a=>a.t=='at'?PT[a.p][4]:a.hang?'':'자유롭게';
  const[l,r]=A.map(t);return[nm(x.a),l&&l==r?(l=='팔짱'?'팔짱 끼고':l=='자유롭게'?'두 팔을 자유롭게':'두 손은 '+l):[l&&'왼손은 '+l.replace('팔짱','반대쪽 팔에'),r&&'오른손은 '+r.replace('팔짱','반대쪽 팔에')].filter(Boolean).join(' · ')||'두 팔을 내리고']}
 
 // ───────── 3D ─────────
@@ -519,24 +524,24 @@ function sync(){const s=shown(),is=s&&saved.some(x=>JSON.stringify(x)==JSON.stri
  const e=st.dyn;$('dynO').textContent=e<15?'아주 얌전':e<35?'차분':e<55?'보통':e<78?'활발':'아주 역동';$('cvO').textContent=st.cv<12?'곧게':st.cv<45?'살짝':st.cv<75?'유연하게':'크게';$('airO').textContent='머리 '+(airH()).toFixed(1)+'개';$('hdO').textContent=st.hd+'등신';$('fovO').textContent=st.fov<25?'납작하게':st.fov<50?'자연스럽게':st.fov<72?'강하게':'아주 과장';
  $('airW').hidden=!(st.kinds.includes('air')||s&&(s.a||s).k=='air');
  for(const k in KN)press('k-'+k,st.kinds.includes(k));for(const k of['mann','stick','sil'])press('s-'+k,st.style==k);for(const k in MO)press('m-'+k,st.mood==k);for(const k in TB)press('b-'+k,st.body==k);press('n-1',!st.two);press('n-2',st.two);press('a-lr',st.lr);press('a-act',st.act);$('a-lr').disabled=st.style=='sil';press('v-spin',st.spin);
- for(const k of['dyn','air','hd','fov'])$(k).value=st[k];$('cvs').value=st.cv;$('armP').value=ARMS[st.armP]?st.armP:'any';$('legP').value=LEGS[st.legP]?st.legP:'any'}
+ for(const k of['dyn','air','hd','fov'])$(k).value=st[k];$('cvs').value=st.cv;$('armP').value=armSet()?st.armP:'any';$('legP').value=legSet()?st.legP:'any'}
 const MO={free:'자유롭게',cute:'미소녀',act:'액션'},TB={base:'기본',fem:'여성형',male:'남성형'};
 const mk=(box,items)=>items.forEach(([id,t,f])=>{const b=document.createElement('button');b.id=id;b.textContent=t;b.onclick=f;$(box).append(b)});
 mk('num',[['n-1','한 명',()=>{st.two=false;keep();push(gen())}],['n-2','두 명',()=>{st.two=true;keep();push(gen())}]]);
 mk('moods',Object.entries(MO).map(([k,t])=>['m-'+k,t,()=>{st.mood=k;keep();push(gen())}]));
 mk('bodies',Object.entries(TB).map(([k,t])=>['b-'+k,t,()=>{st.body=k;keep();rebuild();show(true)}]));
-mk('kinds',Object.entries(KN).map(([k,t])=>['k-'+k,t,()=>{const h=st.kinds.includes(k);if(h&&st.kinds.length==1)return;st.kinds=h?st.kinds.filter(x=>x!=k):[...st.kinds,k];if(legK()&&(h?legK()==k:legK()!=k))st.legP='any';if(st.armP=='lean'&&!st.kinds.includes('sit'))st.armP='any';keep();if(!st.kinds.includes((shown().a||shown()).k))push(gen());else sync()}]));
+mk('kinds',Object.entries(KN).map(([k,t])=>['k-'+k,t,()=>{const h=st.kinds.includes(k);if(h&&st.kinds.length==1)return;st.kinds=h?st.kinds.filter(x=>x!=k):[...st.kinds,k];const lk=legKinds();if(lk&&(h?!lk.some(q=>st.kinds.includes(q)):!lk.includes(k)))st.legP='any';if(st.armP=='lean'&&!st.kinds.includes('sit'))st.armP='any';keep();if(!st.kinds.includes((shown().a||shown()).k))push(gen());else sync()}]));
 mk('styles',[['mann','마네킹'],['stick','졸라맨'],['sil','실루엣']].map(([k,t])=>['s-'+k,t,()=>{st.style=k;keep();anim=null;paint();rebuild();sync()}]));
 mk('aids',[['a-act','동세선',()=>{st.act=!st.act;keep();anim=null;placeAll(cur);sync()}],['a-lr','좌우 색 구분',()=>{st.lr=!st.lr;keep();paint();sync()}]]);
-const opt=(id,gs)=>{$(id).innerHTML='<option value="any">무작위</option>'+gs.map(([t,a])=>`<optgroup label="${t}">${a.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</optgroup>`).join('')},AE=Object.entries(ARMS),LE=Object.entries(LEGS).map(([k,v])=>[k,v[1],v]);
-const bA=k=>/^b(bas|av|sec|haut|4|arab)$/.test(k);opt('armP',[['기본',AE.filter(([k])=>!bA(k)&&!PROP[k])],['소품',AE.filter(([k])=>PROP[k])],['발레',AE.filter(([k])=>bA(k))]]);
-opt('legP',[['서기',LE.filter(e=>e[2][0]=='stand'&&!e[2][2])],['앉기',LE.filter(e=>e[2][0]=='sit')],['발레 서기',LE.filter(e=>e[2][2]&&e[2][0]=='stand')],['발레 점프',LE.filter(e=>e[2][2]&&e[2][0]=='air')]]);
-$('armP').onchange=e=>{st.armP=e.target.value;keep();const x=shown();if(st.armP=='lean'&&!(x.v==2&&canLean(x.a))){if(LEGS[st.legP]&&!/over|four|seatup|cr|mer/.test(st.legP))st.legP='any';if(!st.kinds.includes('sit'))st.kinds.push('sit');const ks=st.kinds;st.kinds=['sit'];let g;for(let i=0;i<30;i++){g=gen();if(g.a.an=='lean')break}st.kinds=ks;keep();push(g)}else push(x.v==2&&!x.b?reArms(x):gen())};
-$('legP').onchange=e=>{st.legP=e.target.value;const k=legK();if(k&&!st.kinds.includes(k))st.kinds.push(k);if(k&&st.armP=='lean'&&k!='sit')st.armP='any';keep();const x=shown();push(x.v==2&&!x.b&&(!k||k==x.a.k)?reLegs(x):gen())};
+const opt=(id,all,G,nm)=>{const o=(v,t)=>`<option value="${v}">${t}</option>`,g=(t,h)=>`<optgroup label="${t}">${h}</optgroup>`,E=Object.entries(G);
+ $(id).innerHTML=o('any','전체 무작위')+g('분류 안에서 무작위',E.map(([k,[t]])=>o('g:'+k,/전체/.test(t)?t:t+' 전체')).join(''))+E.filter(([,[t]])=>!/전체/.test(t)).map(([,[t,L]])=>g(t,L.map(k=>o(k,nm(all[k]))).join(''))).join('')};
+opt('armP',ARMS,GA,v=>v);opt('legP',LEGS,GL,v=>v[1]);
+$('armP').onchange=e=>{st.armP=e.target.value;keep();const x=shown();if(st.armP=='lean'&&!(x.v==2&&canLean(x.a))){if(legSet()&&!legKinds().includes('sit'))st.legP='any';if(!st.kinds.includes('sit'))st.kinds.push('sit');const ks=st.kinds;st.kinds=['sit'];let g;for(let i=0;i<30;i++){g=gen();if(g.a.an=='lean')break}st.kinds=ks;keep();push(g)}else push(x.v==2&&!x.b?reArms(x):gen())};
+$('legP').onchange=e=>{st.legP=e.target.value;const k=legKinds();if(k&&!k.some(q=>st.kinds.includes(q)))st.kinds.push(...k);if(k&&st.armP=='lean'&&!k.includes('sit'))st.armP='any';keep();const x=shown();push(x.v==2&&!x.b&&(!k||k.includes(x.a.k))?reLegs(x):gen())};
 let camA=0;const look=(a,e)=>()=>{st.az=a;st.el=e;st.zoom=1;dirty=true;keep()};
 mk('views',[['v-f','정면',look(0,.05)],['v-q','반측면',look(.7,.12)],['v-s','측면',look(Math.PI/2,.05)],['v-b','뒷면',look(Math.PI,.05)],['v-h','위에서',look(.6,.85)],['v-l','아래에서',look(.5,-.42)],['v-spin','자동 회전',()=>{st.spin=!st.spin;press('v-spin',st.spin)}]]);
-const fresh=()=>{push(gen());if(run)end=Date.now()+secs*1000};
-$('go').onclick=fresh;$('reA').onclick=()=>push(reArms(shown()));$('reL').onclick=()=>push(reLegs(shown()));$('reB').onclick=()=>push(reBody(shown()));$('flip').onclick=()=>push(mirror(shown()));
+const fresh=()=>push(gen());
+$('go').onclick=fresh;$('reA').onclick=()=>push(reArms(shown()));$('reL').onclick=()=>{const k=legKinds(),x=shown();push(k&&!k.includes(x.a.k)?gen():reLegs(x))};$('reB').onclick=()=>push(reBody(shown()));$('flip').onclick=()=>push(mirror(shown()));
 const step=n=>{if(hist[hi+n]){hi+=n;show()}};$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 const save=()=>{const j=JSON.stringify(shown()),i=saved.findIndex(x=>JSON.stringify(x)==j);if(i>=0)saved.splice(i,1);else saved.unshift(clone(shown()));keep();sync()};$('save').onclick=save;
 $('tabR').onclick=()=>{tab='R';sync()};$('tabS').onclick=()=>{tab='S';sync()};
@@ -544,11 +549,6 @@ $('dyn').oninput=e=>{st.dyn=+e.target.value;sync()};$('dyn').onchange=()=>{keep(
 $('cvs').oninput=e=>{st.cv=+e.target.value;sync()};$('cvs').onchange=()=>{keep();const s=shown();push(s.v==2?reBody(s):gen())};
 $('air').oninput=e=>{st.air=+e.target.value;show(true);keep()};$('fov').oninput=e=>{st.fov=+e.target.value;dirty=true;sync();keep()};
 $('hd').oninput=e=>{st.hd=+e.target.value;rebuild();show(true);keep()};
-// 타이머
-let run=false,end=0,secs=60;const clk=$('clock');
-const tick=()=>{if(!run)return;let l=Math.ceil((end-Date.now())/1000);if(l<=0){fresh();l=secs}clk.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0')};setInterval(tick,250);
-$('run').onclick=()=>{run=!run;secs=+$('sec').value;end=Date.now()+secs*1000;clk.hidden=!run;$('run').textContent=run?'멈춤':'시작';press('run',run);tick()};
-$('sec').onchange=()=>{secs=+$('sec').value;end=Date.now()+secs*1000;tick()};
 // 돌리기·확대
 const pt=new Map();let pinch=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;st.spin=false;press('v-spin',false)};
